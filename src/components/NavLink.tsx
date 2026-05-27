@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { NavLink as RouterNavLink } from "react-router-dom";
 import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
 
@@ -12,17 +12,17 @@ interface NavLinkCompatProps {
 }
 
 const NavLink = forwardRef<HTMLAnchorElement, NavLinkCompatProps>(
-  ({ className, activeClassName, to, children, end: _end, pendingClassName: _p, ...rest }, ref) => {
+  ({ className, activeClassName, to, children, end, pendingClassName: _p, ...rest }, ref) => {
     return (
-      <Link
+      <RouterNavLink
         ref={ref}
         to={to}
-        className={className}
-        activeProps={{ className: cn(activeClassName) }}
+        end={end}
+        className={({ isActive }) => cn(className, isActive && activeClassName)}
         {...rest}
       >
         {children}
-      </Link>
+      </RouterNavLink>
     );
   },
 );
