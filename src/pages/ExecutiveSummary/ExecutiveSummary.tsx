@@ -1,6 +1,6 @@
 import './ExecutiveSummary.css';
 import { useState, useMemo } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "react-router-dom";
 import DashboardLayout from "@/components/DashboardLayout";
 import KpiCard from "@/components/KpiCard";
 import ExecutiveFilter, { type ExecFilterValue } from "@/components/ExecutiveFilter";
@@ -92,7 +92,7 @@ const ExecutiveSummary = () => {
     warning: validAlerts.filter((a) => a.severity === "Warning").length,
   }), [validAlerts]);
 
-  const handleMoistureDrillThrough = () => navigate({ to: "/process" });
+  const handleMoistureDrillThrough = () => navigate("/process");
 
   return (
     <DashboardLayout title="Executive Summary">

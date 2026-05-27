@@ -1,6 +1,6 @@
 import './LoginPage.css';
 import { useState } from "react";
-import { useNavigate, Navigate } from "@tanstack/react-router";
+import { useNavigate, Navigate } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,7 +47,7 @@ const LoginPage = () => {
     try {
       await login(email, password);
       toast({ title: "Login successful", description: "Welcome to Digital Factory System" });
-      navigate({ to: "/" });
+      navigate("/");
     } catch {
       toast({ title: "Login failed", description: "Invalid credentials", variant: "destructive" });
     } finally {

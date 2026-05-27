@@ -1,6 +1,6 @@
 import { LayoutDashboard, Zap, Activity, Bell, FileText } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
-import { useLocation } from "@tanstack/react-router";
+import { useLocation } from "react-router-dom";
 import vstLogo from "@/assets/vst-factory-logo.jfif";
 import {
   Sidebar,
