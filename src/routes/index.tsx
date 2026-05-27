@@ -1,11 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import ProtectedRoute from "@/components/ProtectedRoute";
-import ExecutiveSummary from "@/pages/ExecutiveSummary/ExecutiveSummary";
 
+// Routing is handled by react-router-dom inside src/App.tsx.
+// This catch-all file exists so TanStack Start's file-based routing has a single
+// entry that delegates everything to App.
 export const Route = createFileRoute("/")({
-  component: () => (
-    <ProtectedRoute>
-      <ExecutiveSummary />
-    </ProtectedRoute>
-  ),
+  component: () => null,
 });
