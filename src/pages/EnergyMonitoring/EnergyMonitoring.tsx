@@ -5,8 +5,9 @@ import AssetFilter from "@/components/AssetFilter";
 import { motion } from "framer-motion";
 import Dropdown from "@/components/Dropdown";
 import EnergyTreeTable from "@/components/EnergyTreeTable";
+import type { EnergyPeriod } from "@/components/EnergyTreeTable";
 
-type PeriodOption = "today" | "yesterday" | "7days" | "30days" | "month";
+type PeriodOption = EnergyPeriod;
 
 const periodLabels: Record<PeriodOption, string> = {
   today: "Today",
@@ -53,7 +54,7 @@ const EnergyMonitoring = () => {
         <div className="energy-chart-head">
           <h3 className="energy-chart-title">Hourly Consumption (kWh) — Unit › Line › Asset</h3>
         </div>
-        <EnergyTreeTable />
+        <EnergyTreeTable period={period} />
       </motion.div>
     </DashboardLayout>
   );
