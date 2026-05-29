@@ -7,7 +7,7 @@ import Dropdown from "@/components/Dropdown";
 import EnergyTreeTable from "@/components/EnergyTreeTable";
 import type { EnergyPeriod } from "@/components/EnergyTreeTable";
 
-type PeriodOption = "today" | "yesterday" | "7days" | "30days" | "month";
+type PeriodOption = EnergyPeriod;
 
 const periodLabels: Record<PeriodOption, string> = {
   today: "Today",
