@@ -3,6 +3,9 @@ import { ChevronRight, TrendingUp, X } from "lucide-react";
 import { HOUR_LABELS, energyTree, sumHourly, type EnergyTreeAsset, type EnergyTreeLine, type EnergyTreeUnit } from "@/data/energyTreeData";
 import "./EnergyTreeTable.css";
 
+export type EnergyPeriod = "today" | "yesterday" | "7days" | "30days" | "month";
+type ViewMode = "hour" | "shift" | "day";
+
 type Row =
   | { kind: "unit"; depth: 0; id: string; name: string; hourly: number[]; total: number; childCount: number; childLabel: string; expandable: true }
   | { kind: "line"; depth: 1; id: string; name: string; hourly: number[]; total: number; childCount: number; childLabel: string; expandable: true; parentId: string }
@@ -12,6 +15,8 @@ interface PreparedLine extends EnergyTreeLine { hourly: number[]; total: number 
 interface PreparedUnit extends EnergyTreeUnit { hourly: number[]; total: number; preparedLines: PreparedLine[] }
 
 const sumArr = (a: number[]) => +a.reduce((s, v) => s + v, 0).toFixed(1);
+const sumRange = (a: number[], start: number, end: number) =>
+  +a.slice(start, end).reduce((s, v) => s + v, 0).toFixed(1);
 
 function prepare(tree: EnergyTreeUnit[]): PreparedUnit[] {
   return tree.map((unit) => {
@@ -26,7 +31,53 @@ function prepare(tree: EnergyTreeUnit[]): PreparedUnit[] {
 
 const fmt = (v: number) => v.toFixed(1);
 
-// Inline trend chart shown when an asset is selected
+// --- column / value transforms by view mode ---
+
+const SHIFT_LABELS = ["Shift A (06–14)", "Shift B (14–22)", "Shift C (22–06)"];
+
+function toShiftValues(hourly: number[]): number[] {
+  // hourly[0] = 06-07 ... hourly[23] = 05-06
+  return [sumRange(hourly, 0, 8), sumRange(hourly, 8, 16), sumRange(hourly, 16, 24)];
+}
+
+function hashString(s: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function dayCountFor(period: EnergyPeriod): number {
+  if (period === "7days") return 7;
+  if (period === "30days") return 30;
+  if (period === "month") return 30;
+  return 1;
+}
+
+function dayLabels(n: number): string[] {
+  const labels: string[] = [];
+  const today = new Date();
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    labels.push(d.toLocaleDateString(undefined, { month: "short", day: "2-digit" }));
+  }
+  return labels;
+}
+
+function toDayValues(id: string, hourly: number[], n: number): number[] {
+  const dayTotal = sumArr(hourly);
+  let s = hashString(id);
+  return Array.from({ length: n }, () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    const variance = 0.7 + (s / 0xffffffff) * 0.6; // 0.7–1.3
+    return +(dayTotal * variance).toFixed(1);
+  });
+}
+
+// Inline trend chart shown when an asset is selected (hourly trend)
 const AssetTrendChart = ({ asset, onClose }: { asset: EnergyTreeAsset; onClose: () => void }) => {
   const w = 760, h = 240;
   const m = { top: 16, right: 16, bottom: 32, left: 40 };
@@ -99,10 +150,30 @@ const AssetTrendChart = ({ asset, onClose }: { asset: EnergyTreeAsset; onClose: 
   );
 };
 
-const EnergyTreeTable = () => {
+interface EnergyTreeTableProps {
+  period?: EnergyPeriod;
+}
+
+const EnergyTreeTable = ({ period = "today" }: EnergyTreeTableProps) => {
   const data = useMemo(() => prepare(energyTree), []);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
+  const isIntraday = period === "today" || period === "yesterday";
+  const [intradayMode, setIntradayMode] = useState<"hour" | "shift">("hour");
+
+  const viewMode: ViewMode = isIntraday ? intradayMode : "day";
+
+  const columns = useMemo(() => {
+    if (viewMode === "hour") return HOUR_LABELS;
+    if (viewMode === "shift") return SHIFT_LABELS;
+    return dayLabels(dayCountFor(period));
+  }, [viewMode, period]);
+
+  const valuesFor = (id: string, hourly: number[]): number[] => {
+    if (viewMode === "hour") return hourly;
+    if (viewMode === "shift") return toShiftValues(hourly);
+    return toDayValues(id, hourly, columns.length);
+  };
 
   const selectedAsset = useMemo(() => {
     if (!selectedAssetId) return null;
@@ -152,10 +223,44 @@ const EnergyTreeTable = () => {
     return out;
   }, [data, expanded]);
 
-  const maxTotal = Math.max(...data.map((u) => u.total), 1);
+  // Per-row column values + recompute total for the current view (so Total matches displayed columns)
+  const rowsWithCols = useMemo(
+    () =>
+      rows.map((r) => {
+        const cols = valuesFor(r.id, r.hourly);
+        return { row: r, cols, total: sumArr(cols) };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rows, viewMode, columns],
+  );
+
+  const maxTotal = Math.max(...rowsWithCols.filter((x) => x.row.kind === "unit").map((x) => x.total), 1);
 
   return (
     <>
+      {isIntraday && (
+        <div className="energy-view-toggle" role="tablist" aria-label="View mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={intradayMode === "hour"}
+            className={`energy-view-toggle-btn${intradayMode === "hour" ? " is-active" : ""}`}
+            onClick={() => setIntradayMode("hour")}
+          >
+            Hourly
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={intradayMode === "shift"}
+            className={`energy-view-toggle-btn${intradayMode === "shift" ? " is-active" : ""}`}
+            onClick={() => setIntradayMode("shift")}
+          >
+            Shift Summary
+          </button>
+        </div>
+      )}
+
       <div className="energy-tree-wrap">
         <div className="energy-tree-scroll">
           <table className="energy-tree-table">
@@ -163,18 +268,21 @@ const EnergyTreeTable = () => {
               <tr>
                 <th className="energy-tree-th energy-tree-col-item">Item</th>
                 <th className="energy-tree-th energy-tree-col-total">Total (kWh)</th>
-                {HOUR_LABELS.map((h, i) => (
-                  <th key={h} className={`energy-tree-th energy-tree-th-hour ${i % 2 === 0 ? "is-even" : "is-odd"}`}>
-                    {h}
+                {columns.map((label, i) => (
+                  <th
+                    key={label + i}
+                    className={`energy-tree-th energy-tree-th-hour ${i % 2 === 0 ? "is-even" : "is-odd"}`}
+                  >
+                    {label}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
+              {rowsWithCols.map(({ row, cols, total }) => {
                 const isOpen = expanded.has(row.id);
                 const isSelected = row.kind === "asset" && row.id === selectedAssetId;
-                const pct = Math.min(100, (row.total / maxTotal) * 100);
+                const pct = Math.min(100, (total / maxTotal) * 100);
                 return (
                   <tr
                     key={row.id}
@@ -203,13 +311,13 @@ const EnergyTreeTable = () => {
                     </td>
                     <td className="energy-tree-td energy-tree-col-total">
                       <div className="energy-tree-total">
-                        <span className="energy-tree-total-val">{fmt(row.total)}</span>
+                        <span className="energy-tree-total-val">{fmt(total)}</span>
                         <span className="energy-tree-total-bar" aria-hidden>
                           <span className="energy-tree-total-bar-fill" style={{ width: `${pct}%` }} />
                         </span>
                       </div>
                     </td>
-                    {row.hourly.map((v, i) => (
+                    {cols.map((v, i) => (
                       <td key={i} className={`energy-tree-td energy-tree-td-hour ${i % 2 === 0 ? "is-even" : "is-odd"}`}>
                         {fmt(v)}
                       </td>
@@ -221,7 +329,7 @@ const EnergyTreeTable = () => {
           </table>
         </div>
       </div>
-      {selectedAsset && (
+      {selectedAsset && viewMode === "hour" && (
         <AssetTrendChart asset={selectedAsset} onClose={() => setSelectedAssetId(null)} />
       )}
     </>
