@@ -54,7 +54,7 @@ const EnergyMonitoring = () => {
         <div className="energy-chart-head">
           <h3 className="energy-chart-title">Hourly Consumption (kWh) — Unit › Line › Asset</h3>
         </div>
-        <EnergyTreeTable />
+        <EnergyTreeTable period={period} />
       </motion.div>
     </DashboardLayout>
   );
