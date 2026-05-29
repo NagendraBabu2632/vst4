@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { TrendingUp, X } from "lucide-react";
+import { ChevronRight, TrendingUp, X } from "lucide-react";
 import { HOUR_LABELS, energyTree, sumHourly, type EnergyTreeAsset, type EnergyTreeLine, type EnergyTreeUnit } from "@/data/energyTreeData";
 import "./EnergyTreeTable.css";
 
