@@ -60,13 +60,13 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  min-width: 320px;
+  min-width: 140px;
   text-align: left;
   background: var(--card);
 }
 .energy-tree-col-total {
   position: sticky;
-  left: 320px;
+  left: 140px;
   z-index: 1;
   min-width: 160px;
   text-align: right;
@@ -116,9 +116,6 @@
   letter-spacing: 0.02em;
   border: 1px solid color-mix(in oklab, var(--primary) 25%, transparent);
 }
-
-.energy-tree-spark-wrap { margin-left: auto; opacity: 0.85; }
-.energy-tree-spark { display: block; }
 
 /* Total column */
 .energy-tree-total {

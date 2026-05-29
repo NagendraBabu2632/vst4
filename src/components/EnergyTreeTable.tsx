@@ -26,24 +26,6 @@ function prepare(tree: EnergyTreeUnit[]): PreparedUnit[] {
 
 const fmt = (v: number) => v.toFixed(1);
 
-// Mini sparkline for asset rows
-const Sparkline = ({ data, active }: { data: number[]; active: boolean }) => {
-  const w = 64, h = 18;
-  const max = Math.max(...data, 1);
-  const min = Math.min(...data, 0);
-  const range = max - min || 1;
-  const pts = data.map((v, i) => {
-    const x = (i / (data.length - 1)) * w;
-    const y = h - ((v - min) / range) * h;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(" ");
-  return (
-    <svg className="energy-tree-spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden>
-      <polyline points={pts} fill="none" stroke={active ? "var(--primary)" : "var(--muted-foreground)"} strokeWidth={1.25} />
-    </svg>
-  );
-};
-
 // Inline trend chart shown when an asset is selected
 const AssetTrendChart = ({ asset, onClose }: { asset: EnergyTreeAsset; onClose: () => void }) => {
   const w = 760, h = 240;
@@ -216,9 +198,6 @@ const EnergyTreeTable = () => {
                         <span className="energy-tree-name">{row.name}</span>
                         {row.expandable && (
                           <span className="energy-tree-badge">{row.childLabel}</span>
-                        )}
-                        {row.kind === "asset" && (
-                          <span className="energy-tree-spark-wrap"><Sparkline data={row.hourly} active={isSelected} /></span>
                         )}
                       </div>
                     </td>
