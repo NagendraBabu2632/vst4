@@ -199,9 +199,6 @@ const EnergyTreeTable = () => {
                         {row.expandable && (
                           <span className="energy-tree-badge">{row.childLabel}</span>
                         )}
-                        {row.kind === "asset" && (
-                          <span className="energy-tree-spark-wrap"><Sparkline data={row.hourly} active={isSelected} /></span>
-                        )}
                       </div>
                     </td>
                     <td className="energy-tree-td energy-tree-col-total">

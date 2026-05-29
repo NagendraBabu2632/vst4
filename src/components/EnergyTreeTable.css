@@ -60,13 +60,13 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  min-width: 320px;
+  min-width: 140px;
   text-align: left;
   background: var(--card);
 }
 .energy-tree-col-total {
   position: sticky;
-  left: 320px;
+  left: 140px;
   z-index: 1;
   min-width: 160px;
   text-align: right;
