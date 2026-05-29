@@ -329,7 +329,7 @@ const EnergyTreeTable = ({ period = "today" }: EnergyTreeTableProps) => {
           </table>
         </div>
       </div>
-      {selectedAsset && viewMode === "hour" && (
+      {selectedAsset && (
         <AssetTrendChart asset={selectedAsset} onClose={() => setSelectedAssetId(null)} />
       )}
     </>
