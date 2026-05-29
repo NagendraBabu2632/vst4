@@ -117,9 +117,6 @@
   border: 1px solid color-mix(in oklab, var(--primary) 25%, transparent);
 }
 
-.energy-tree-spark-wrap { margin-left: auto; opacity: 0.85; }
-.energy-tree-spark { display: block; }
-
 /* Total column */
 .energy-tree-total {
   display: flex;
