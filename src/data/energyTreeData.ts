@@ -20,12 +20,17 @@ export interface EnergyTreeUnit {
 }
 
 // Hour labels starting at 06:00 AM through to 05:00 the next morning.
+const formatHour = (n: number) => {
+  const period = n < 12 || n === 24 ? "AM" : "PM";
+  const h = n % 12 === 0 ? 12 : n % 12;
+  return `${String(h).padStart(2, "0")} ${period}`;
+};
 export const HOUR_LABELS: string[] = Array.from({ length: 24 }, (_, i) => {
   const start = (6 + i) % 24;
   const end = (start + 1) % 24;
-  const fmt = (n: number) => String(n).padStart(2, "0");
-  return `${fmt(start)}-${fmt(end)}`;
+  return `${formatHour(start)} - ${formatHour(end)}`;
 });
+
 
 // Deterministic pseudo-random so values are stable across renders.
 function seeded(seed: number): () => number {
