@@ -52,7 +52,11 @@ const EnergyMonitoring = () => {
 
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="chart-container">
         <div className="energy-chart-head">
-          <h3 className="energy-chart-title">Hourly Consumption (kWh) — Unit › Line › Asset</h3>
+          <h3 className="energy-chart-title">
+            {period === "today" || period === "yesterday"
+              ? "Hourly Consumption (kWh) — Unit › Line › Asset"
+              : "Daily Consumption (kWh) — Unit › Line › Asset"}
+          </h3>
         </div>
         <EnergyTreeTable period={period} />
       </motion.div>
