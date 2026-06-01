@@ -704,7 +704,8 @@ const AlertConfigurator = () => {
                 <td className="medium">{r.name}</td>
                 <td className="small">{r.unit} › {r.line} › {r.machine}</td>
                 <td className="small">{r.parameter}</td>
-                <td className="small mono-strong">{formatLimits(r.limits)}</td>
+                <td className="right mono-strong">{r.lcl}</td>
+                <td className="right mono-strong">{r.ucl}</td>
                 <td>
                   <Badge variant="outline" className={r.severity === "Critical" ? "settings-badge-peak" : "settings-badge-offpeak"} style={{ fontSize: 11 }}>{r.severity}</Badge>
                 </td>
