@@ -16,9 +16,6 @@ export interface SPCLineConfig {
   usl: number;
   lcl: number;
   ucl: number;
-  /** Optional outer (critical) spec limits — render an extra 3rd boundary band beyond USL/LSL. */
-  usl2?: number;
-  lsl2?: number;
   unit: string;
   yDomain: [number, number];
 }
@@ -98,47 +95,24 @@ export const SPCTimeseriesChart = ({
           ))}
 
           {/* SPC zones */}
-          {showSPCRules && (() => {
-            const yMax = config.yDomain[1];
-            const yMin = config.yDomain[0];
-            const usl2 = config.usl2 ?? yMax;
-            const lsl2 = config.lsl2 ?? yMin;
-            const hasOuter = config.usl2 !== undefined || config.lsl2 !== undefined;
-            const critRed = "hsl(0, 80%, 45%)";
-            const red = "hsl(0, 75%, 55%)";
-            const yellow = "hsl(42, 95%, 55%)";
-            const green = "hsl(145, 70%, 45%)";
-            return (
-              <>
-                {/* Outer critical (beyond USL2 / LSL2) — deep red */}
-                {hasOuter && (
-                  <>
-                    <rect x={0} y={y(yMax)} width={innerW} height={Math.max(0, y(usl2) - y(yMax))} fill={critRed} fillOpacity={0.32} />
-                    <rect x={0} y={y(lsl2)} width={innerW} height={Math.max(0, y(yMin) - y(lsl2))} fill={critRed} fillOpacity={0.32} />
-                  </>
-                )}
-                {/* Out of spec (USL2..USL or yMax..USL when no outer) — red */}
-                <rect x={0} y={y(usl2)} width={innerW} height={Math.max(0, y(config.usl) - y(usl2))} fill={red} fillOpacity={0.28} />
-                <rect x={0} y={y(config.lsl)} width={innerW} height={Math.max(0, y(lsl2) - y(config.lsl))} fill={red} fillOpacity={0.28} />
-                {/* Warning (USL..UCL / LCL..LSL) — yellow */}
-                <rect x={0} y={y(config.usl)} width={innerW} height={Math.max(0, y(config.ucl) - y(config.usl))} fill={yellow} fillOpacity={0.26} />
-                <rect x={0} y={y(config.lcl)} width={innerW} height={Math.max(0, y(config.lsl) - y(config.lcl))} fill={yellow} fillOpacity={0.26} />
-                {/* In control (UCL..LCL) — green */}
-                <rect x={0} y={y(config.ucl)} width={innerW} height={Math.max(0, y(config.lcl) - y(config.ucl))} fill={green} fillOpacity={0.20} />
-              </>
-            );
-          })()}
+          {showSPCRules && (
+            <>
+              <rect x={0} y={y(config.yDomain[1])} width={innerW} height={Math.max(0, y(config.usl) - y(config.yDomain[1]))} fill="hsl(0, 75%, 55%)" fillOpacity={0.28} />
+              <rect x={0} y={y(config.lsl)} width={innerW} height={Math.max(0, y(config.yDomain[0]) - y(config.lsl))} fill="hsl(0, 75%, 55%)" fillOpacity={0.28} />
+              <rect x={0} y={y(config.usl)} width={innerW} height={Math.max(0, y(config.ucl) - y(config.usl))} fill="hsl(42, 95%, 55%)" fillOpacity={0.26} />
+              <rect x={0} y={y(config.lcl)} width={innerW} height={Math.max(0, y(config.lsl) - y(config.lcl))} fill="hsl(42, 95%, 55%)" fillOpacity={0.26} />
+              <rect x={0} y={y(config.ucl)} width={innerW} height={Math.max(0, y(config.lcl) - y(config.ucl))} fill="hsl(145, 70%, 45%)" fillOpacity={0.20} />
+            </>
+          )}
 
           {/* Reference lines */}
           {showLimits && [
-            ...(config.usl2 !== undefined ? [{ v: config.usl2, color: "hsl(0, 80%, 45%)", label: "USL2", dash: "8 3" }] : []),
             { v: config.usl, color: "hsl(0, 85%, 60%)", label: "USL", dash: "6 3" },
+            { v: config.lsl, color: "hsl(0, 85%, 60%)", label: "LSL", dash: "6 3" },
             { v: config.ucl, color: "hsl(38, 95%, 55%)", label: "UCL", dash: undefined },
+            { v: config.lcl, color: "hsl(38, 95%, 55%)", label: "LCL", dash: undefined },
             { v: config.target, color: "hsl(210, 100%, 60%)", label: "Target", dash: "4 2" },
             { v: avg, color: "hsl(280, 80%, 65%)", label: `Avg ${avg}`, dash: "2 2" },
-            { v: config.lcl, color: "hsl(38, 95%, 55%)", label: "LCL", dash: undefined },
-            { v: config.lsl, color: "hsl(0, 85%, 60%)", label: "LSL", dash: "6 3" },
-            ...(config.lsl2 !== undefined ? [{ v: config.lsl2, color: "hsl(0, 80%, 45%)", label: "LSL2", dash: "8 3" }] : []),
           ].map((r, i) => (
             <g key={i}>
               <line x1={0} x2={innerW} y1={y(r.v)} y2={y(r.v)} stroke={r.color} strokeWidth={2} strokeDasharray={r.dash} />
