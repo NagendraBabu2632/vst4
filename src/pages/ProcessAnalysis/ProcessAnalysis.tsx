@@ -208,16 +208,6 @@ const SPCChart = ({ config, delay }: SPCChartProps) => {
           tooltip={<HistogramTooltip />}
         />
       )}
-        <SPCHistogramChart
-          data={histogramData}
-          lineColor={config.lineColor}
-          unit={config.unit}
-          lsl={config.lsl}
-          usl={config.usl}
-          showLimits={showLimits}
-          tooltip={<HistogramTooltip />}
-        />
-      )}
 
       <div className="process-legend">
         <span className="process-legend-strong">Lines:</span>
