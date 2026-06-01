@@ -2,7 +2,9 @@ import './SettingsPage.css';
 import { useState, useRef } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { motion } from "framer-motion";
-import { Bell, Gauge, Package, Upload, Plus, Trash2, Pencil, IndianRupee, FlaskConical, History, Download, Zap, CalendarIcon } from "lucide-react";
+import { Bell, Gauge, Package, Upload, Plus, Trash2, Pencil, IndianRupee, FlaskConical, History, Download, Zap, CalendarIcon, AlertTriangle, Mail, X } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { energyTree } from "@/data/energyTreeData";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -163,7 +165,7 @@ const SettingsPage = () => {
             <TabsTrigger value="process">Process Params</TabsTrigger>
             <TabsTrigger value="upload">Production Upload</TabsTrigger>
             <TabsTrigger value="ec-losses">Electricity Consumption Losses</TabsTrigger>
-            <TabsTrigger value="notifications">Notifications</TabsTrigger>
+            <TabsTrigger value="alerts">Alert Configurator</TabsTrigger>
           </TabsList>
 
           <TabsContent value="sku">
@@ -515,23 +517,259 @@ const SettingsPage = () => {
             </motion.div>
           </TabsContent>
 
-          <TabsContent value="notifications">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="chart-container settings-section">
-              <div className="settings-section-head"><Bell /><h3 className="settings-section-title">Notifications</h3></div>
-              <Separator />
-              <div className="settings-notif-list">
-                {["Critical alerts via email", "Warning alerts via email", "Daily energy report", "Weekly performance summary"].map((item) => (
-                  <div key={item} className="settings-notif-row">
-                    <Label className="text-sm">{item}</Label>
-                    <Switch defaultChecked={item.includes("Critical")} />
-                  </div>
-                ))}
-              </div>
-            </motion.div>
+          <TabsContent value="alerts">
+            <AlertConfigurator />
           </TabsContent>
         </Tabs>
       </div>
     </DashboardLayout>
+  );
+};
+
+// ---------------- Alert Configurator ----------------
+
+interface AlertRule {
+  id: string;
+  name: string;
+  unit: string;
+  line: string;
+  machine: string;
+  parameter: string;
+  ucl: number;
+  lcl: number;
+  severity: "Critical" | "Warning" | "Info";
+  emails: string[];
+  enabled: boolean;
+  updatedAt: string;
+}
+
+const PARAMETERS = ["Energy (kWh)", "Power (kW)", "Current (A)", "Voltage (V)", "Temperature (°C)", "Vibration (mm/s)"];
+
+const initialRules: AlertRule[] = [
+  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", ucl: 250, lcl: 50, severity: "Critical", emails: ["ops@plant.com"], enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", ucl: 220, lcl: 180, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+];
+
+const emptyRule = (): AlertRule => ({
+  id: "",
+  name: "",
+  unit: energyTree[0]?.id ?? "",
+  line: energyTree[0]?.lines[0]?.id ?? "",
+  machine: energyTree[0]?.lines[0]?.assets[0]?.id ?? "",
+  parameter: PARAMETERS[0],
+  ucl: 100,
+  lcl: 0,
+  severity: "Warning",
+  emails: [],
+  enabled: true,
+  updatedAt: new Date().toISOString().slice(0, 10),
+});
+
+const AlertConfigurator = () => {
+  const [rules, setRules] = useState<AlertRule[]>(initialRules);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<AlertRule>(emptyRule());
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [emailInput, setEmailInput] = useState("");
+
+  const unitObj = energyTree.find((u) => u.id === draft.unit) ?? energyTree[0];
+  const lineObj = unitObj?.lines.find((l) => l.id === draft.line) ?? unitObj?.lines[0];
+
+  const openCreate = () => {
+    setDraft(emptyRule());
+    setEditingId(null);
+    setEmailInput("");
+    setOpen(true);
+  };
+  const openEdit = (rule: AlertRule) => {
+    setDraft({ ...rule });
+    setEditingId(rule.id);
+    setEmailInput("");
+    setOpen(true);
+  };
+  const removeRule = (id: string) => {
+    setRules((prev) => prev.filter((r) => r.id !== id));
+    toast.info("Alert removed");
+  };
+  const toggleRule = (id: string) => {
+    setRules((prev) => prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
+  };
+
+  const addEmail = () => {
+    const v = emailInput.trim();
+    if (!v) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast.error("Invalid email"); return; }
+    if (draft.emails.includes(v)) { setEmailInput(""); return; }
+    setDraft({ ...draft, emails: [...draft.emails, v] });
+    setEmailInput("");
+  };
+  const removeEmail = (e: string) => setDraft({ ...draft, emails: draft.emails.filter((x) => x !== e) });
+
+  const save = () => {
+    if (!draft.name.trim()) { toast.error("Alert name is required"); return; }
+    if (isNaN(draft.ucl) || isNaN(draft.lcl)) { toast.error("UCL and LCL must be numbers"); return; }
+    if (draft.lcl >= draft.ucl) { toast.error("LCL must be less than UCL"); return; }
+    if (draft.emails.length === 0) { toast.error("Add at least one notification email"); return; }
+    const updatedAt = new Date().toISOString().slice(0, 10);
+    if (editingId) {
+      setRules((prev) => prev.map((r) => (r.id === editingId ? { ...draft, id: editingId, updatedAt } : r)));
+      toast.success("Alert updated");
+    } else {
+      const id = `AL-${String(rules.length + 1).padStart(3, "0")}`;
+      setRules((prev) => [...prev, { ...draft, id, updatedAt }]);
+      toast.success("Alert created");
+    }
+    setOpen(false);
+  };
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="chart-container settings-section">
+      <div className="settings-section-head" style={{ justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <AlertTriangle /><h3 className="settings-section-title">Alert Configurator</h3>
+        </div>
+        <Button size="sm" onClick={openCreate}><Plus />Create Alert</Button>
+      </div>
+      <p className="settings-section-desc">Configure threshold-based alerts on Units, Lines, and Machines. Notifications are sent to the configured email recipients when values cross UCL or LCL.</p>
+      <Separator />
+
+      <div className="settings-table-wrap">
+        <table className="settings-table">
+          <thead>
+            <tr>
+              <th className="text-left">ID</th>
+              <th className="text-left">Name</th>
+              <th className="text-left">Scope</th>
+              <th className="text-left">Parameter</th>
+              <th className="text-right">LCL</th>
+              <th className="text-right">UCL</th>
+              <th className="text-left">Severity</th>
+              <th className="text-left">Recipients</th>
+              <th className="text-left">Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rules.length === 0 && (
+              <tr><td colSpan={10} className="settings-table-empty">No alerts configured. Click "Create Alert" to add one.</td></tr>
+            )}
+            {rules.map((r) => (
+              <tr key={r.id}>
+                <td className="mono">{r.id}</td>
+                <td className="medium">{r.name}</td>
+                <td className="small">{r.unit} › {r.line} › {r.machine}</td>
+                <td className="small">{r.parameter}</td>
+                <td className="right mono-strong">{r.lcl}</td>
+                <td className="right mono-strong">{r.ucl}</td>
+                <td>
+                  <Badge variant="outline" className={r.severity === "Critical" ? "settings-badge-peak" : "settings-badge-offpeak"} style={{ fontSize: 11 }}>{r.severity}</Badge>
+                </td>
+                <td className="small muted">{r.emails.length} recipient{r.emails.length === 1 ? "" : "s"}</td>
+                <td><Switch checked={r.enabled} onCheckedChange={() => toggleRule(r.id)} /></td>
+                <td>
+                  <div style={{ display: "flex", gap: "0.25rem", justifyContent: "flex-end" }}>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(r)}><Pencil /></Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" style={{ color: "var(--destructive)" }} onClick={() => removeRule(r.id)}><Trash2 /></Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-[640px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingId ? "Edit Alert" : "Create Alert"}</DialogTitle>
+          </DialogHeader>
+
+          <div className="settings-section" style={{ gap: "1rem" }}>
+            <div className="settings-field">
+              <Label className="text-xs">Alert Name</Label>
+              <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. PMD L1 Mixer Energy Spike" />
+            </div>
+
+            <div className="settings-grid-3">
+              <div className="settings-field">
+                <Label className="text-xs">Unit</Label>
+                <Dropdown value={draft.unit} onValueChange={(v) => {
+                  const u = energyTree.find((x) => x.id === v);
+                  const firstLine = u?.lines[0];
+                  setDraft({ ...draft, unit: v, line: firstLine?.id ?? "", machine: firstLine?.assets[0]?.id ?? "" });
+                }} options={energyTree.map((u) => ({ value: u.id, label: u.name }))} />
+              </div>
+              <div className="settings-field">
+                <Label className="text-xs">Line</Label>
+                <Dropdown value={draft.line} onValueChange={(v) => {
+                  const l = unitObj?.lines.find((x) => x.id === v);
+                  setDraft({ ...draft, line: v, machine: l?.assets[0]?.id ?? "" });
+                }} options={(unitObj?.lines ?? []).map((l) => ({ value: l.id, label: l.name }))} />
+              </div>
+              <div className="settings-field">
+                <Label className="text-xs">Machine</Label>
+                <Dropdown value={draft.machine} onValueChange={(v) => setDraft({ ...draft, machine: v })} options={(lineObj?.assets ?? []).map((a) => ({ value: a.id, label: a.name }))} />
+              </div>
+            </div>
+
+            <div className="settings-grid-3">
+              <div className="settings-field">
+                <Label className="text-xs">Parameter</Label>
+                <Dropdown value={draft.parameter} onValueChange={(v) => setDraft({ ...draft, parameter: v })} options={PARAMETERS.map((p) => ({ value: p, label: p }))} />
+              </div>
+              <div className="settings-field">
+                <Label className="text-xs">LCL (Lower Limit)</Label>
+                <Input type="number" step="0.1" value={draft.lcl} onChange={(e) => setDraft({ ...draft, lcl: parseFloat(e.target.value) })} />
+              </div>
+              <div className="settings-field">
+                <Label className="text-xs">UCL (Upper Limit)</Label>
+                <Input type="number" step="0.1" value={draft.ucl} onChange={(e) => setDraft({ ...draft, ucl: parseFloat(e.target.value) })} />
+              </div>
+            </div>
+
+            <div className="settings-field">
+              <Label className="text-xs">Severity</Label>
+              <Dropdown value={draft.severity} onValueChange={(v) => setDraft({ ...draft, severity: v as AlertRule["severity"] })} options={[
+                { value: "Critical", label: "Critical" },
+                { value: "Warning", label: "Warning" },
+                { value: "Info", label: "Info" },
+              ]} />
+            </div>
+
+            <Separator />
+
+            <div className="settings-field">
+              <Label className="text-xs" style={{ display: "flex", alignItems: "center", gap: "0.375rem" }}><Mail style={{ width: 14, height: 14 }} /> Email Notification Recipients</Label>
+              <div className="settings-add-row">
+                <Input placeholder="name@company.com" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addEmail())} />
+                <Button onClick={addEmail} size="sm" variant="outline"><Plus />Add</Button>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.375rem", marginTop: "0.25rem" }}>
+                {draft.emails.length === 0 && <span className="settings-section-desc">No recipients added yet.</span>}
+                {draft.emails.map((e) => (
+                  <Badge key={e} variant="outline" style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", padding: "0.125rem 0.5rem" }}>
+                    {e}
+                    <button onClick={() => removeEmail(e)} style={{ display: "inline-flex", background: "transparent", border: 0, cursor: "pointer", color: "var(--muted-foreground)" }}>
+                      <X style={{ width: 12, height: 12 }} />
+                    </button>
+                  </Badge>
+                ))}
+              </div>
+            </div>
+
+            <div className="settings-notif-row">
+              <Label className="text-sm">Enable this alert</Label>
+              <Switch checked={draft.enabled} onCheckedChange={(v) => setDraft({ ...draft, enabled: v })} />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button onClick={save}>{editingId ? "Save Changes" : "Create Alert"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </motion.div>
   );
 };
 
