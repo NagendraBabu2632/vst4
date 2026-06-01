@@ -215,11 +215,6 @@ const SPCChart = ({ config, delay }: SPCChartProps) => {
         <span className="process-legend-item"><span className="process-legend-line process-legend-line--ucl" /> UCL / LCL</span>
         <span className="process-legend-item"><span className="process-legend-line process-legend-line--target" /> Target</span>
         <span className="process-legend-item"><span className="process-legend-line process-legend-line--avg" /> Average</span>
-        <span className="process-legend-divider">|</span>
-        <span className="process-legend-strong">Zones:</span>
-        <span className="process-legend-item"><span className="process-legend-swatch process-legend-swatch--ok" /> In Control</span>
-        <span className="process-legend-item"><span className="process-legend-swatch process-legend-swatch--warn" /> Warning</span>
-        <span className="process-legend-item"><span className="process-legend-swatch process-legend-swatch--bad" /> Out of Spec</span>
       </div>
     </motion.div>
   );
