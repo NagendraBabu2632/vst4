@@ -96,8 +96,25 @@ export const SPCTimeseriesChart = ({
             <line key={`gy-${t}`} x1={0} x2={innerW} y1={y(t)} y2={y(t)} stroke={gridStroke} strokeDasharray="3 3" />
           ))}
 
-          {/* SPC zones */}
-          {showSPCRules && (
+          {/* SPC zones / sigma bands */}
+          {showSPCRules && sigmaBands && (() => {
+            const { avg: a, sigma: s } = sigmaBands;
+            const clampY = (v: number) => Math.max(0, Math.min(innerH, y(v)));
+            const band = (lo: number, hi: number, fill: string, op: number) => {
+              const y1 = clampY(hi); const y2 = clampY(lo);
+              return <rect x={0} y={y1} width={innerW} height={Math.max(0, y2 - y1)} fill={fill} fillOpacity={op} />;
+            };
+            return (
+              <>
+                {band(a - s, a + s, "hsl(145, 60%, 55%)", 0.22)}
+                {band(a + s, a + 2 * s, "hsl(42, 95%, 55%)", 0.26)}
+                {band(a - 2 * s, a - s, "hsl(42, 95%, 55%)", 0.26)}
+                {band(a + 2 * s, a + 3 * s, "hsl(0, 75%, 60%)", 0.25)}
+                {band(a - 3 * s, a - 2 * s, "hsl(0, 75%, 60%)", 0.25)}
+              </>
+            );
+          })()}
+          {showSPCRules && !sigmaBands && (
             <>
               <rect x={0} y={y(config.yDomain[1])} width={innerW} height={Math.max(0, y(config.usl) - y(config.yDomain[1]))} fill="hsl(0, 75%, 55%)" fillOpacity={0.28} />
               <rect x={0} y={y(config.lsl)} width={innerW} height={Math.max(0, y(config.yDomain[0]) - y(config.lsl))} fill="hsl(0, 75%, 55%)" fillOpacity={0.28} />
