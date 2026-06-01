@@ -38,7 +38,7 @@ const HEIGHT = 320;
 const MARGIN = { top: 10, right: 75, bottom: 28, left: 40 };
 
 export const SPCTimeseriesChart = ({
-  data, config, xAxisMode, showLimits, showSPCRules, avg, timeTickFormatter,
+  data, config, xAxisMode, showLimits, showSPCRules, avg, sigmaBands, timeTickFormatter,
 }: SPCTimeseriesChartProps) => {
   const { ref, width } = useChartSize(800);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
