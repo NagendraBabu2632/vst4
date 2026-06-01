@@ -16,6 +16,8 @@ export const Route = createRootRoute({
       { name: "twitter:description", content: "VST Industries Digital Factory System dashboards" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/34077e8d-b89f-4bf0-b801-f68decf36f22/id-preview-84a07f51--4dd90251-efee-4678-95fa-235433d28569.lovable.app-1780297047941.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/34077e8d-b89f-4bf0-b801-f68decf36f22/id-preview-84a07f51--4dd90251-efee-4678-95fa-235433d28569.lovable.app-1780297047941.png" },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
   }),
