@@ -540,9 +540,6 @@ interface ShiftRecipients {
   users: string[];
 }
 
-type LimitType = "LSL" | "LCL" | "Target" | "UCL" | "USL";
-const LIMIT_TYPES: LimitType[] = ["LSL", "LCL", "Target", "UCL", "USL"];
-
 interface AlertRule {
   id: string;
   name: string;
@@ -550,7 +547,8 @@ interface AlertRule {
   line: string;
   machine: string;
   parameter: string;
-  limits: Partial<Record<LimitType, number>>;
+  ucl: number;
+  lcl: number;
   severity: "Critical" | "Warning" | "Info";
   emails: string[];
   alertInterval: string;
@@ -567,12 +565,9 @@ const SHIFTS: Array<{ value: "A" | "B" | "C"; label: string }> = [
   { value: "C", label: "Shift C (22:00 – 06:00)" },
 ];
 
-const formatLimits = (limits: Partial<Record<LimitType, number>>) =>
-  LIMIT_TYPES.filter((t) => limits[t] !== undefined).map((t) => `${t}:${limits[t]}`).join(" • ") || "—";
-
 const initialRules: AlertRule[] = [
-  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", limits: { LCL: 50, UCL: 250 }, severity: "Critical", emails: ["ops@plant.com"], alertInterval: "00:15", daily: { enabled: false, time: "09:00", users: [] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
-  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", limits: { LSL: 175, LCL: 180, Target: 200, UCL: 220, USL: 225 }, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], alertInterval: "00:30", daily: { enabled: true, time: "08:00", users: ["supervisor@plant.com"] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", ucl: 250, lcl: 50, severity: "Critical", emails: ["ops@plant.com"], alertInterval: "00:15", daily: { enabled: false, time: "09:00", users: [] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", ucl: 220, lcl: 180, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], alertInterval: "00:30", daily: { enabled: true, time: "08:00", users: ["supervisor@plant.com"] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
 ];
 
 const emptyRule = (): AlertRule => ({
