@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Dropdown from "@/components/Dropdown";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -528,6 +529,17 @@ const SettingsPage = () => {
 
 // ---------------- Alert Configurator ----------------
 
+interface ScheduleRecipients {
+  enabled: boolean;
+  time: string;
+  users: string[];
+}
+interface ShiftRecipients {
+  enabled: boolean;
+  shift: "A" | "B" | "C";
+  users: string[];
+}
+
 interface AlertRule {
   id: string;
   name: string;
@@ -539,15 +551,23 @@ interface AlertRule {
   lcl: number;
   severity: "Critical" | "Warning" | "Info";
   emails: string[];
+  alertInterval: string;
+  daily: ScheduleRecipients;
+  shiftWise: ShiftRecipients;
   enabled: boolean;
   updatedAt: string;
 }
 
 const PARAMETERS = ["Energy (kWh)", "Power (kW)", "Current (A)", "Voltage (V)", "Temperature (°C)", "Vibration (mm/s)"];
+const SHIFTS: Array<{ value: "A" | "B" | "C"; label: string }> = [
+  { value: "A", label: "Shift A (06:00 – 14:00)" },
+  { value: "B", label: "Shift B (14:00 – 22:00)" },
+  { value: "C", label: "Shift C (22:00 – 06:00)" },
+];
 
 const initialRules: AlertRule[] = [
-  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", ucl: 250, lcl: 50, severity: "Critical", emails: ["ops@plant.com"], enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
-  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", ucl: 220, lcl: 180, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", ucl: 250, lcl: 50, severity: "Critical", emails: ["ops@plant.com"], alertInterval: "00:15", daily: { enabled: false, time: "09:00", users: [] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", ucl: 220, lcl: 180, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], alertInterval: "00:30", daily: { enabled: true, time: "08:00", users: ["supervisor@plant.com"] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
 ];
 
 const emptyRule = (): AlertRule => ({
@@ -561,6 +581,9 @@ const emptyRule = (): AlertRule => ({
   lcl: 0,
   severity: "Warning",
   emails: [],
+  alertInterval: "00:15",
+  daily: { enabled: false, time: "09:00", users: [] },
+  shiftWise: { enabled: false, shift: "A", users: [] },
   enabled: true,
   updatedAt: new Date().toISOString().slice(0, 10),
 });
@@ -571,6 +594,28 @@ const AlertConfigurator = () => {
   const [draft, setDraft] = useState<AlertRule>(emptyRule());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [emailInput, setEmailInput] = useState("");
+  const [dailyUserInput, setDailyUserInput] = useState("");
+  const [shiftUserInput, setShiftUserInput] = useState("");
+
+  const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  const addDailyUser = () => {
+    const v = dailyUserInput.trim();
+    if (!v) return;
+    if (!isEmail(v)) { toast.error("Invalid email"); return; }
+    if (draft.daily.users.includes(v)) { setDailyUserInput(""); return; }
+    setDraft({ ...draft, daily: { ...draft.daily, users: [...draft.daily.users, v] } });
+    setDailyUserInput("");
+  };
+  const removeDailyUser = (u: string) => setDraft({ ...draft, daily: { ...draft.daily, users: draft.daily.users.filter((x) => x !== u) } });
+  const addShiftUser = () => {
+    const v = shiftUserInput.trim();
+    if (!v) return;
+    if (!isEmail(v)) { toast.error("Invalid email"); return; }
+    if (draft.shiftWise.users.includes(v)) { setShiftUserInput(""); return; }
+    setDraft({ ...draft, shiftWise: { ...draft.shiftWise, users: [...draft.shiftWise.users, v] } });
+    setShiftUserInput("");
+  };
+  const removeShiftUser = (u: string) => setDraft({ ...draft, shiftWise: { ...draft.shiftWise, users: draft.shiftWise.users.filter((x) => x !== u) } });
 
   const unitObj = energyTree.find((u) => u.id === draft.unit) ?? energyTree[0];
   const lineObj = unitObj?.lines.find((l) => l.id === draft.line) ?? unitObj?.lines[0];
@@ -756,6 +801,84 @@ const AlertConfigurator = () => {
                 ))}
               </div>
             </div>
+
+            <div className="settings-field">
+              <Label className="text-xs">Alert Interval (HH:MM)</Label>
+              <Input type="time" value={draft.alertInterval} onChange={(e) => setDraft({ ...draft, alertInterval: e.target.value })} />
+              <span className="settings-section-desc">Minimum gap between consecutive alerts for this rule.</span>
+            </div>
+
+            <Separator />
+
+            <div className="settings-field">
+              <Label className="text-xs">Scheduled Summary Notifications</Label>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", border: "1px solid var(--border)", borderRadius: 8, padding: "0.75rem" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <Checkbox id="daily-check" checked={draft.daily.enabled} onCheckedChange={(v) => setDraft({ ...draft, daily: { ...draft.daily, enabled: !!v } })} />
+                  <Label htmlFor="daily-check" className="text-sm" style={{ cursor: "pointer" }}>Daily summary</Label>
+                </div>
+                {draft.daily.enabled && (
+                  <div style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: "0.75rem", paddingLeft: "1.5rem" }}>
+                    <div className="settings-field">
+                      <Label className="text-xs">Send at</Label>
+                      <Input type="time" value={draft.daily.time} onChange={(e) => setDraft({ ...draft, daily: { ...draft.daily, time: e.target.value } })} />
+                    </div>
+                    <div className="settings-field">
+                      <Label className="text-xs">Recipients</Label>
+                      <div className="settings-add-row">
+                        <Input placeholder="user@company.com" value={dailyUserInput} onChange={(e) => setDailyUserInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addDailyUser())} />
+                        <Button onClick={addDailyUser} size="sm" variant="outline"><Plus />Add</Button>
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.375rem", marginTop: "0.25rem" }}>
+                        {draft.daily.users.length === 0 && <span className="settings-section-desc">No users added.</span>}
+                        {draft.daily.users.map((u) => (
+                          <Badge key={u} variant="outline" style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", padding: "0.125rem 0.5rem" }}>
+                            {u}
+                            <button onClick={() => removeDailyUser(u)} style={{ display: "inline-flex", background: "transparent", border: 0, cursor: "pointer", color: "var(--muted-foreground)" }}>
+                              <X style={{ width: 12, height: 12 }} />
+                            </button>
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <Checkbox id="shift-check" checked={draft.shiftWise.enabled} onCheckedChange={(v) => setDraft({ ...draft, shiftWise: { ...draft.shiftWise, enabled: !!v } })} />
+                  <Label htmlFor="shift-check" className="text-sm" style={{ cursor: "pointer" }}>Shift wise summary</Label>
+                </div>
+                {draft.shiftWise.enabled && (
+                  <div style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: "0.75rem", paddingLeft: "1.5rem" }}>
+                    <div className="settings-field">
+                      <Label className="text-xs">Shift</Label>
+                      <Dropdown value={draft.shiftWise.shift} onValueChange={(v) => setDraft({ ...draft, shiftWise: { ...draft.shiftWise, shift: v as "A" | "B" | "C" } })} options={SHIFTS.map((s) => ({ value: s.value, label: s.label }))} />
+                    </div>
+                    <div className="settings-field">
+                      <Label className="text-xs">Recipients</Label>
+                      <div className="settings-add-row">
+                        <Input placeholder="user@company.com" value={shiftUserInput} onChange={(e) => setShiftUserInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addShiftUser())} />
+                        <Button onClick={addShiftUser} size="sm" variant="outline"><Plus />Add</Button>
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.375rem", marginTop: "0.25rem" }}>
+                        {draft.shiftWise.users.length === 0 && <span className="settings-section-desc">No users added.</span>}
+                        {draft.shiftWise.users.map((u) => (
+                          <Badge key={u} variant="outline" style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", padding: "0.125rem 0.5rem" }}>
+                            {u}
+                            <button onClick={() => removeShiftUser(u)} style={{ display: "inline-flex", background: "transparent", border: 0, cursor: "pointer", color: "var(--muted-foreground)" }}>
+                              <X style={{ width: 12, height: 12 }} />
+                            </button>
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+
 
             <div className="settings-notif-row">
               <Label className="text-sm">Enable this alert</Label>
