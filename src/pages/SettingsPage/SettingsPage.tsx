@@ -540,9 +540,6 @@ interface ShiftRecipients {
   users: string[];
 }
 
-type LimitType = "LSL" | "LCL" | "Target" | "UCL" | "USL";
-const LIMIT_TYPES: LimitType[] = ["LSL", "LCL", "Target", "UCL", "USL"];
-
 interface AlertRule {
   id: string;
   name: string;
@@ -550,7 +547,8 @@ interface AlertRule {
   line: string;
   machine: string;
   parameter: string;
-  limits: Partial<Record<LimitType, number>>;
+  ucl: number;
+  lcl: number;
   severity: "Critical" | "Warning" | "Info";
   emails: string[];
   alertInterval: string;
@@ -567,12 +565,9 @@ const SHIFTS: Array<{ value: "A" | "B" | "C"; label: string }> = [
   { value: "C", label: "Shift C (22:00 – 06:00)" },
 ];
 
-const formatLimits = (limits: Partial<Record<LimitType, number>>) =>
-  LIMIT_TYPES.filter((t) => limits[t] !== undefined).map((t) => `${t}:${limits[t]}`).join(" • ") || "—";
-
 const initialRules: AlertRule[] = [
-  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", limits: { LCL: 50, UCL: 250 }, severity: "Critical", emails: ["ops@plant.com"], alertInterval: "00:15", daily: { enabled: false, time: "09:00", users: [] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
-  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", limits: { LSL: 175, LCL: 180, Target: 200, UCL: 220, USL: 225 }, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], alertInterval: "00:30", daily: { enabled: true, time: "08:00", users: ["supervisor@plant.com"] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", ucl: 250, lcl: 50, severity: "Critical", emails: ["ops@plant.com"], alertInterval: "00:15", daily: { enabled: false, time: "09:00", users: [] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", ucl: 220, lcl: 180, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], alertInterval: "00:30", daily: { enabled: true, time: "08:00", users: ["supervisor@plant.com"] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
 ];
 
 const emptyRule = (): AlertRule => ({
@@ -582,7 +577,8 @@ const emptyRule = (): AlertRule => ({
   line: energyTree[0]?.lines[0]?.id ?? "",
   machine: energyTree[0]?.lines[0]?.assets[0]?.id ?? "",
   parameter: PARAMETERS[0],
-  limits: { LCL: 0, UCL: 100 },
+  ucl: 100,
+  lcl: 0,
   severity: "Warning",
   emails: [],
   alertInterval: "00:15",
@@ -656,12 +652,8 @@ const AlertConfigurator = () => {
 
   const save = () => {
     if (!draft.name.trim()) { toast.error("Alert name is required"); return; }
-    const selectedLimits = LIMIT_TYPES.filter((t) => draft.limits[t] !== undefined);
-    if (selectedLimits.length === 0) { toast.error("Select at least one limit type"); return; }
-    if (selectedLimits.some((t) => isNaN(draft.limits[t] as number))) { toast.error("All selected limits must have numeric values"); return; }
-    const lower = draft.limits.LCL ?? draft.limits.LSL;
-    const upper = draft.limits.UCL ?? draft.limits.USL;
-    if (lower !== undefined && upper !== undefined && lower >= upper) { toast.error("Lower limit must be less than upper limit"); return; }
+    if (isNaN(draft.ucl) || isNaN(draft.lcl)) { toast.error("UCL and LCL must be numbers"); return; }
+    if (draft.lcl >= draft.ucl) { toast.error("LCL must be less than UCL"); return; }
     if (draft.emails.length === 0) { toast.error("Add at least one notification email"); return; }
     const updatedAt = new Date().toISOString().slice(0, 10);
     if (editingId) {
@@ -694,7 +686,8 @@ const AlertConfigurator = () => {
               <th className="text-left">Name</th>
               <th className="text-left">Scope</th>
               <th className="text-left">Parameter</th>
-              <th className="text-left">Limits</th>
+              <th className="text-right">LCL</th>
+              <th className="text-right">UCL</th>
               <th className="text-left">Severity</th>
               <th className="text-left">Recipients</th>
               <th className="text-left">Status</th>
@@ -711,7 +704,8 @@ const AlertConfigurator = () => {
                 <td className="medium">{r.name}</td>
                 <td className="small">{r.unit} › {r.line} › {r.machine}</td>
                 <td className="small">{r.parameter}</td>
-                <td className="small mono-strong">{formatLimits(r.limits)}</td>
+                <td className="right mono-strong">{r.lcl}</td>
+                <td className="right mono-strong">{r.ucl}</td>
                 <td>
                   <Badge variant="outline" className={r.severity === "Critical" ? "settings-badge-peak" : "settings-badge-offpeak"} style={{ fontSize: 11 }}>{r.severity}</Badge>
                 </td>
