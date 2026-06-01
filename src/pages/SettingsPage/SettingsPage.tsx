@@ -691,7 +691,7 @@ const AlertConfigurator = () => {
           </thead>
           <tbody>
             {rules.length === 0 && (
-              <tr><td colSpan={10} className="settings-table-empty">No alerts configured. Click "Create Alert" to add one.</td></tr>
+              <tr><td colSpan={9} className="settings-table-empty">No alerts configured. Click "Create Alert" to add one.</td></tr>
             )}
             {rules.map((r) => (
               <tr key={r.id}>
