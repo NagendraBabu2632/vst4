@@ -39,7 +39,7 @@ interface ChartConfig extends SPCLineConfig {
 }
 
 const chartConfigs: ChartConfig[] = [
-  { title: "Moisture Control Chart", icon: Droplets, iconColor: "text-chart-moisture", dataKey: "moisture", lineColor: "hsl(170, 70%, 45%)", target: 12.5, lsl: 11.0, usl: 14.0, lcl: 11.5, ucl: 13.5, unit: "%", tagId: "MC", yDomain: [10, 15] },
+  { title: "Moisture Control Chart", icon: Droplets, iconColor: "text-chart-moisture", dataKey: "moisture", lineColor: "hsl(170, 70%, 45%)", target: 12.5, lsl: 11.0, usl: 14.0, lcl: 11.5, ucl: 13.5, lsl2: 10.5, usl2: 14.5, unit: "%", tagId: "MC", yDomain: [10, 15] },
   { title: "Temperature Control Chart", icon: Thermometer, iconColor: "text-critical", dataKey: "temperature", lineColor: "hsl(0, 72%, 55%)", target: 31, lsl: 27, usl: 35, lcl: 28, ucl: 34, unit: "°C", tagId: "TC", yDomain: [25, 38] },
   { title: "Humidity Control Chart", icon: Wind, iconColor: "text-chart-humidity", dataKey: "humidity", lineColor: "hsl(290, 60%, 55%)", target: 58, lsl: 50, usl: 65, lcl: 52, ucl: 63, unit: "% RH", tagId: "HC", yDomain: [45, 70] },
 ];
