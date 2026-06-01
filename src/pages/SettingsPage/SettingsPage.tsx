@@ -163,7 +163,7 @@ const SettingsPage = () => {
             <TabsTrigger value="process">Process Params</TabsTrigger>
             <TabsTrigger value="upload">Production Upload</TabsTrigger>
             <TabsTrigger value="ec-losses">Electricity Consumption Losses</TabsTrigger>
-            <TabsTrigger value="notifications">Notifications</TabsTrigger>
+            <TabsTrigger value="alerts">Alert Configurator</TabsTrigger>
           </TabsList>
 
           <TabsContent value="sku">
