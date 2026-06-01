@@ -594,6 +594,28 @@ const AlertConfigurator = () => {
   const [draft, setDraft] = useState<AlertRule>(emptyRule());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [emailInput, setEmailInput] = useState("");
+  const [dailyUserInput, setDailyUserInput] = useState("");
+  const [shiftUserInput, setShiftUserInput] = useState("");
+
+  const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  const addDailyUser = () => {
+    const v = dailyUserInput.trim();
+    if (!v) return;
+    if (!isEmail(v)) { toast.error("Invalid email"); return; }
+    if (draft.daily.users.includes(v)) { setDailyUserInput(""); return; }
+    setDraft({ ...draft, daily: { ...draft.daily, users: [...draft.daily.users, v] } });
+    setDailyUserInput("");
+  };
+  const removeDailyUser = (u: string) => setDraft({ ...draft, daily: { ...draft.daily, users: draft.daily.users.filter((x) => x !== u) } });
+  const addShiftUser = () => {
+    const v = shiftUserInput.trim();
+    if (!v) return;
+    if (!isEmail(v)) { toast.error("Invalid email"); return; }
+    if (draft.shiftWise.users.includes(v)) { setShiftUserInput(""); return; }
+    setDraft({ ...draft, shiftWise: { ...draft.shiftWise, users: [...draft.shiftWise.users, v] } });
+    setShiftUserInput("");
+  };
+  const removeShiftUser = (u: string) => setDraft({ ...draft, shiftWise: { ...draft.shiftWise, users: draft.shiftWise.users.filter((x) => x !== u) } });
 
   const unitObj = energyTree.find((u) => u.id === draft.unit) ?? energyTree[0];
   const lineObj = unitObj?.lines.find((l) => l.id === draft.line) ?? unitObj?.lines[0];
