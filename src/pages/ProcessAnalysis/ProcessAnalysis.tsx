@@ -56,6 +56,21 @@ const SPCChart = ({ config, delay }: SPCChartProps) => {
   const stats = useMemo(() => calcStats(values, config.target, config.lsl, config.usl), []);
   const histogramData = useMemo(() => buildHistogramData(values), []);
 
+  // Moisture chart: derive USL/LSL from ±3σ of the average
+  const useSigma = config.dataKey === "moisture";
+  const effectiveConfig: ChartConfig = useMemo(() => {
+    if (!useSigma) return config;
+    const a = stats.avg, s = stats.sigma;
+    return {
+      ...config,
+      lsl: +(a - 3 * s).toFixed(3),
+      usl: +(a + 3 * s).toFixed(3),
+      lcl: +(a - 2 * s).toFixed(3),
+      ucl: +(a + 2 * s).toFixed(3),
+      yDomain: [+(a - 3.5 * s).toFixed(3), +(a + 3.5 * s).toFixed(3)] as [number, number],
+    };
+  }, [useSigma, stats.avg, stats.sigma]);
+
   const spanHours = useMemo(() => {
     if (processData.length < 2) return 0;
     const first = new Date(processData[0].timestamp).getTime();
