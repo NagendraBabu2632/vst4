@@ -27,6 +27,8 @@ interface SPCTimeseriesChartProps {
   showLimits: boolean;
   showSPCRules: boolean;
   avg: number;
+  /** When provided, replaces SPC zones with sigma-based bands (±1σ green, 1–2σ amber, 2–3σ red). */
+  sigmaBands?: { avg: number; sigma: number };
   /** Kept for API compatibility; not used (D3 has built-in tooltip). */
   tooltip?: ReactElement;
   timeTickFormatter: (v: string) => string;
