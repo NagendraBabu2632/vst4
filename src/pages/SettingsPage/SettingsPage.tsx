@@ -656,8 +656,12 @@ const AlertConfigurator = () => {
 
   const save = () => {
     if (!draft.name.trim()) { toast.error("Alert name is required"); return; }
-    if (isNaN(draft.ucl) || isNaN(draft.lcl)) { toast.error("UCL and LCL must be numbers"); return; }
-    if (draft.lcl >= draft.ucl) { toast.error("LCL must be less than UCL"); return; }
+    const selectedLimits = LIMIT_TYPES.filter((t) => draft.limits[t] !== undefined);
+    if (selectedLimits.length === 0) { toast.error("Select at least one limit type"); return; }
+    if (selectedLimits.some((t) => isNaN(draft.limits[t] as number))) { toast.error("All selected limits must have numeric values"); return; }
+    const lower = draft.limits.LCL ?? draft.limits.LSL;
+    const upper = draft.limits.UCL ?? draft.limits.USL;
+    if (lower !== undefined && upper !== undefined && lower >= upper) { toast.error("Lower limit must be less than upper limit"); return; }
     if (draft.emails.length === 0) { toast.error("Add at least one notification email"); return; }
     const updatedAt = new Date().toISOString().slice(0, 10);
     if (editingId) {
