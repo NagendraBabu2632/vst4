@@ -91,10 +91,7 @@ export const SPCTimeseriesChart = ({
     <div ref={ref} className="d3-line-wrap" style={{ width: "100%" }}>
       <svg width={width} height={HEIGHT}>
         <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
-          {/* Grid */}
-          {yTicks.map((t) => (
-            <line key={`gy-${t}`} x1={0} x2={innerW} y1={y(t)} y2={y(t)} stroke={gridStroke} strokeDasharray="3 3" />
-          ))}
+          {/* Grid removed per design */}
 
           {/* SPC zones / sigma bands */}
           {showSPCRules && sigmaBands && (() => {
