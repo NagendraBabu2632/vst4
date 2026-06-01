@@ -540,6 +540,9 @@ interface ShiftRecipients {
   users: string[];
 }
 
+type LimitType = "LSL" | "LCL" | "Target" | "UCL" | "USL";
+const LIMIT_TYPES: LimitType[] = ["LSL", "LCL", "Target", "UCL", "USL"];
+
 interface AlertRule {
   id: string;
   name: string;
@@ -547,8 +550,7 @@ interface AlertRule {
   line: string;
   machine: string;
   parameter: string;
-  ucl: number;
-  lcl: number;
+  limits: Partial<Record<LimitType, number>>;
   severity: "Critical" | "Warning" | "Info";
   emails: string[];
   alertInterval: string;
@@ -565,9 +567,12 @@ const SHIFTS: Array<{ value: "A" | "B" | "C"; label: string }> = [
   { value: "C", label: "Shift C (22:00 – 06:00)" },
 ];
 
+const formatLimits = (limits: Partial<Record<LimitType, number>>) =>
+  LIMIT_TYPES.filter((t) => limits[t] !== undefined).map((t) => `${t}:${limits[t]}`).join(" • ") || "—";
+
 const initialRules: AlertRule[] = [
-  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", ucl: 250, lcl: 50, severity: "Critical", emails: ["ops@plant.com"], alertInterval: "00:15", daily: { enabled: false, time: "09:00", users: [] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
-  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", ucl: 220, lcl: 180, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], alertInterval: "00:30", daily: { enabled: true, time: "08:00", users: ["supervisor@plant.com"] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", limits: { LCL: 50, UCL: 250 }, severity: "Critical", emails: ["ops@plant.com"], alertInterval: "00:15", daily: { enabled: false, time: "09:00", users: [] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", limits: { LSL: 175, LCL: 180, Target: 200, UCL: 220, USL: 225 }, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], alertInterval: "00:30", daily: { enabled: true, time: "08:00", users: ["supervisor@plant.com"] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
 ];
 
 const emptyRule = (): AlertRule => ({
@@ -577,8 +582,7 @@ const emptyRule = (): AlertRule => ({
   line: energyTree[0]?.lines[0]?.id ?? "",
   machine: energyTree[0]?.lines[0]?.assets[0]?.id ?? "",
   parameter: PARAMETERS[0],
-  ucl: 100,
-  lcl: 0,
+  limits: { LCL: 0, UCL: 100 },
   severity: "Warning",
   emails: [],
   alertInterval: "00:15",
@@ -652,8 +656,12 @@ const AlertConfigurator = () => {
 
   const save = () => {
     if (!draft.name.trim()) { toast.error("Alert name is required"); return; }
-    if (isNaN(draft.ucl) || isNaN(draft.lcl)) { toast.error("UCL and LCL must be numbers"); return; }
-    if (draft.lcl >= draft.ucl) { toast.error("LCL must be less than UCL"); return; }
+    const selectedLimits = LIMIT_TYPES.filter((t) => draft.limits[t] !== undefined);
+    if (selectedLimits.length === 0) { toast.error("Select at least one limit type"); return; }
+    if (selectedLimits.some((t) => isNaN(draft.limits[t] as number))) { toast.error("All selected limits must have numeric values"); return; }
+    const lower = draft.limits.LCL ?? draft.limits.LSL;
+    const upper = draft.limits.UCL ?? draft.limits.USL;
+    if (lower !== undefined && upper !== undefined && lower >= upper) { toast.error("Lower limit must be less than upper limit"); return; }
     if (draft.emails.length === 0) { toast.error("Add at least one notification email"); return; }
     const updatedAt = new Date().toISOString().slice(0, 10);
     if (editingId) {
@@ -686,8 +694,7 @@ const AlertConfigurator = () => {
               <th className="text-left">Name</th>
               <th className="text-left">Scope</th>
               <th className="text-left">Parameter</th>
-              <th className="text-right">LCL</th>
-              <th className="text-right">UCL</th>
+              <th className="text-left">Limits</th>
               <th className="text-left">Severity</th>
               <th className="text-left">Recipients</th>
               <th className="text-left">Status</th>
@@ -704,8 +711,7 @@ const AlertConfigurator = () => {
                 <td className="medium">{r.name}</td>
                 <td className="small">{r.unit} › {r.line} › {r.machine}</td>
                 <td className="small">{r.parameter}</td>
-                <td className="right mono-strong">{r.lcl}</td>
-                <td className="right mono-strong">{r.ucl}</td>
+                <td className="small mono-strong">{formatLimits(r.limits)}</td>
                 <td>
                   <Badge variant="outline" className={r.severity === "Critical" ? "settings-badge-peak" : "settings-badge-offpeak"} style={{ fontSize: 11 }}>{r.severity}</Badge>
                 </td>
@@ -757,20 +763,58 @@ const AlertConfigurator = () => {
               </div>
             </div>
 
-            <div className="settings-grid-3">
-              <div className="settings-field">
-                <Label className="text-xs">Parameter</Label>
-                <Dropdown value={draft.parameter} onValueChange={(v) => setDraft({ ...draft, parameter: v })} options={PARAMETERS.map((p) => ({ value: p, label: p }))} />
-              </div>
-              <div className="settings-field">
-                <Label className="text-xs">LCL (Lower Limit)</Label>
-                <Input type="number" step="0.1" value={draft.lcl} onChange={(e) => setDraft({ ...draft, lcl: parseFloat(e.target.value) })} />
-              </div>
-              <div className="settings-field">
-                <Label className="text-xs">UCL (Upper Limit)</Label>
-                <Input type="number" step="0.1" value={draft.ucl} onChange={(e) => setDraft({ ...draft, ucl: parseFloat(e.target.value) })} />
-              </div>
+            <div className="settings-field">
+              <Label className="text-xs">Parameter</Label>
+              <Dropdown value={draft.parameter} onValueChange={(v) => setDraft({ ...draft, parameter: v })} options={PARAMETERS.map((p) => ({ value: p, label: p }))} />
             </div>
+
+            <div className="settings-field">
+              <Label className="text-xs">Limits</Label>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.375rem", marginBottom: "0.5rem" }}>
+                {LIMIT_TYPES.map((t) => {
+                  const active = draft.limits[t] !== undefined;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => {
+                        const next = { ...draft.limits };
+                        if (active) delete next[t];
+                        else next[t] = 0;
+                        setDraft({ ...draft, limits: next });
+                      }}
+                      style={{
+                        padding: "0.25rem 0.625rem",
+                        borderRadius: 999,
+                        border: "1px solid var(--border)",
+                        background: active ? "var(--primary)" : "transparent",
+                        color: active ? "var(--primary-foreground)" : "var(--foreground)",
+                        fontSize: 12,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {t}
+                    </button>
+                  );
+                })}
+              </div>
+              {LIMIT_TYPES.some((t) => draft.limits[t] !== undefined) && (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: "0.5rem" }}>
+                  {LIMIT_TYPES.filter((t) => draft.limits[t] !== undefined).map((t) => (
+                    <div key={t} className="settings-field">
+                      <Label className="text-xs" style={{ opacity: 0.75 }}>{t}</Label>
+                      <Input
+                        type="number"
+                        step="0.1"
+                        value={draft.limits[t]}
+                        onChange={(e) => setDraft({ ...draft, limits: { ...draft.limits, [t]: parseFloat(e.target.value) } })}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
 
             <div className="settings-field">
               <Label className="text-xs">Severity</Label>
