@@ -528,6 +528,17 @@ const SettingsPage = () => {
 
 // ---------------- Alert Configurator ----------------
 
+interface ScheduleRecipients {
+  enabled: boolean;
+  time: string;
+  users: string[];
+}
+interface ShiftRecipients {
+  enabled: boolean;
+  shift: "A" | "B" | "C";
+  users: string[];
+}
+
 interface AlertRule {
   id: string;
   name: string;
@@ -539,15 +550,23 @@ interface AlertRule {
   lcl: number;
   severity: "Critical" | "Warning" | "Info";
   emails: string[];
+  alertInterval: string;
+  daily: ScheduleRecipients;
+  shiftWise: ShiftRecipients;
   enabled: boolean;
   updatedAt: string;
 }
 
 const PARAMETERS = ["Energy (kWh)", "Power (kW)", "Current (A)", "Voltage (V)", "Temperature (°C)", "Vibration (mm/s)"];
+const SHIFTS: Array<{ value: "A" | "B" | "C"; label: string }> = [
+  { value: "A", label: "Shift A (06:00 – 14:00)" },
+  { value: "B", label: "Shift B (14:00 – 22:00)" },
+  { value: "C", label: "Shift C (22:00 – 06:00)" },
+];
 
 const initialRules: AlertRule[] = [
-  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", ucl: 250, lcl: 50, severity: "Critical", emails: ["ops@plant.com"], enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
-  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", ucl: 220, lcl: 180, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", ucl: 250, lcl: 50, severity: "Critical", emails: ["ops@plant.com"], alertInterval: "00:15", daily: { enabled: false, time: "09:00", users: [] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", ucl: 220, lcl: 180, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], alertInterval: "00:30", daily: { enabled: true, time: "08:00", users: ["supervisor@plant.com"] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
 ];
 
 const emptyRule = (): AlertRule => ({
@@ -561,6 +580,9 @@ const emptyRule = (): AlertRule => ({
   lcl: 0,
   severity: "Warning",
   emails: [],
+  alertInterval: "00:15",
+  daily: { enabled: false, time: "09:00", users: [] },
+  shiftWise: { enabled: false, shift: "A", users: [] },
   enabled: true,
   updatedAt: new Date().toISOString().slice(0, 10),
 });
