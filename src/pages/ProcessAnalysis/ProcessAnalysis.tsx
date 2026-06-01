@@ -188,15 +188,26 @@ const SPCChart = ({ config, delay }: SPCChartProps) => {
       {viewMode === "timeseries" ? (
         <SPCTimeseriesChart
           data={processData}
-          config={config}
+          config={effectiveConfig}
           xAxisMode={xAxisMode}
           showLimits={showLimits}
           showSPCRules={showSPCRules}
           avg={stats.avg}
+          sigmaBands={useSigma ? { avg: stats.avg, sigma: stats.sigma } : undefined}
           tooltip={<CustomTooltip />}
           timeTickFormatter={timeTickFormatter}
         />
       ) : (
+        <SPCHistogramChart
+          data={histogramData}
+          lineColor={effectiveConfig.lineColor}
+          unit={effectiveConfig.unit}
+          lsl={effectiveConfig.lsl}
+          usl={effectiveConfig.usl}
+          showLimits={showLimits}
+          tooltip={<HistogramTooltip />}
+        />
+      )}
         <SPCHistogramChart
           data={histogramData}
           lineColor={config.lineColor}
