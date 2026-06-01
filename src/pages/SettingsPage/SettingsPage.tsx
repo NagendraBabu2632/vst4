@@ -686,7 +686,8 @@ const AlertConfigurator = () => {
               <th className="text-left">Name</th>
               <th className="text-left">Scope</th>
               <th className="text-left">Parameter</th>
-              <th className="text-left">Limits</th>
+              <th className="text-right">LCL</th>
+              <th className="text-right">UCL</th>
               <th className="text-left">Severity</th>
               <th className="text-left">Recipients</th>
               <th className="text-left">Status</th>
