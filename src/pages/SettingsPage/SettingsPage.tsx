@@ -547,8 +547,7 @@ interface AlertRule {
   line: string;
   machine: string;
   parameter: string;
-  ucl: number;
-  lcl: number;
+  useLimits: boolean;
   severity: "Critical" | "Warning" | "Info";
   emails: string[];
   alertInterval: string;
@@ -566,8 +565,8 @@ const SHIFTS: Array<{ value: "A" | "B" | "C"; label: string }> = [
 ];
 
 const initialRules: AlertRule[] = [
-  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", ucl: 250, lcl: 50, severity: "Critical", emails: ["ops@plant.com"], alertInterval: "00:15", daily: { enabled: false, time: "09:00", users: [] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
-  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", ucl: 220, lcl: 180, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], alertInterval: "00:30", daily: { enabled: true, time: "08:00", users: ["supervisor@plant.com"] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-001", name: "PMD L1 Mixer Energy", unit: "PMD", line: "PMD-L1", machine: "Mixer-01", parameter: "Energy (kWh)", useLimits: true, severity: "Critical", emails: ["ops@plant.com"], alertInterval: "00:15", daily: { enabled: false, time: "09:00", users: [] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
+  { id: "AL-002", name: "SMD Oven Temperature", unit: "SMD", line: "SMD-L1", machine: "Oven-01", parameter: "Temperature (°C)", useLimits: true, severity: "Warning", emails: ["maint@plant.com", "lead@plant.com"], alertInterval: "00:30", daily: { enabled: true, time: "08:00", users: ["supervisor@plant.com"] }, shiftWise: { enabled: false, shift: "A", users: [] }, enabled: true, updatedAt: new Date().toISOString().slice(0, 10) },
 ];
 
 const emptyRule = (): AlertRule => ({
@@ -577,8 +576,7 @@ const emptyRule = (): AlertRule => ({
   line: energyTree[0]?.lines[0]?.id ?? "",
   machine: energyTree[0]?.lines[0]?.assets[0]?.id ?? "",
   parameter: PARAMETERS[0],
-  ucl: 100,
-  lcl: 0,
+  useLimits: true,
   severity: "Warning",
   emails: [],
   alertInterval: "00:15",
@@ -652,8 +650,6 @@ const AlertConfigurator = () => {
 
   const save = () => {
     if (!draft.name.trim()) { toast.error("Alert name is required"); return; }
-    if (isNaN(draft.ucl) || isNaN(draft.lcl)) { toast.error("UCL and LCL must be numbers"); return; }
-    if (draft.lcl >= draft.ucl) { toast.error("LCL must be less than UCL"); return; }
     if (draft.emails.length === 0) { toast.error("Add at least one notification email"); return; }
     const updatedAt = new Date().toISOString().slice(0, 10);
     if (editingId) {
@@ -686,8 +682,7 @@ const AlertConfigurator = () => {
               <th className="text-left">Name</th>
               <th className="text-left">Scope</th>
               <th className="text-left">Parameter</th>
-              <th className="text-right">LCL</th>
-              <th className="text-right">UCL</th>
+              <th className="text-left">LCL/UCL</th>
               <th className="text-left">Severity</th>
               <th className="text-left">Recipients</th>
               <th className="text-left">Status</th>
@@ -704,8 +699,7 @@ const AlertConfigurator = () => {
                 <td className="medium">{r.name}</td>
                 <td className="small">{r.unit} › {r.line} › {r.machine}</td>
                 <td className="small">{r.parameter}</td>
-                <td className="right mono-strong">{r.lcl}</td>
-                <td className="right mono-strong">{r.ucl}</td>
+                <td className="small">{r.useLimits ? "Enabled" : "—"}</td>
                 <td>
                   <Badge variant="outline" className={r.severity === "Critical" ? "settings-badge-peak" : "settings-badge-offpeak"} style={{ fontSize: 11 }}>{r.severity}</Badge>
                 </td>
@@ -757,19 +751,13 @@ const AlertConfigurator = () => {
               </div>
             </div>
 
-            <div className="settings-grid-3">
-              <div className="settings-field">
-                <Label className="text-xs">Parameter</Label>
-                <Dropdown value={draft.parameter} onValueChange={(v) => setDraft({ ...draft, parameter: v })} options={PARAMETERS.map((p) => ({ value: p, label: p }))} />
-              </div>
-              <div className="settings-field">
-                <Label className="text-xs">LCL (Lower Limit)</Label>
-                <Input type="number" step="0.1" value={draft.lcl} onChange={(e) => setDraft({ ...draft, lcl: parseFloat(e.target.value) })} />
-              </div>
-              <div className="settings-field">
-                <Label className="text-xs">UCL (Upper Limit)</Label>
-                <Input type="number" step="0.1" value={draft.ucl} onChange={(e) => setDraft({ ...draft, ucl: parseFloat(e.target.value) })} />
-              </div>
+            <div className="settings-field">
+              <Label className="text-xs">Parameter</Label>
+              <Dropdown value={draft.parameter} onValueChange={(v) => setDraft({ ...draft, parameter: v })} options={PARAMETERS.map((p) => ({ value: p, label: p }))} />
+            </div>
+            <div className="settings-field" style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "0.5rem" }}>
+              <Checkbox id="useLimits" checked={draft.useLimits} onCheckedChange={(v) => setDraft({ ...draft, useLimits: v === true })} />
+              <Label htmlFor="useLimits" className="text-xs" style={{ cursor: "pointer" }}>LCL/UCL</Label>
             </div>
 
             <div className="settings-field">
