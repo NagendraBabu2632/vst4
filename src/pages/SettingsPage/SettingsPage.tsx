@@ -763,20 +763,58 @@ const AlertConfigurator = () => {
               </div>
             </div>
 
-            <div className="settings-grid-3">
-              <div className="settings-field">
-                <Label className="text-xs">Parameter</Label>
-                <Dropdown value={draft.parameter} onValueChange={(v) => setDraft({ ...draft, parameter: v })} options={PARAMETERS.map((p) => ({ value: p, label: p }))} />
-              </div>
-              <div className="settings-field">
-                <Label className="text-xs">LCL (Lower Limit)</Label>
-                <Input type="number" step="0.1" value={draft.lcl} onChange={(e) => setDraft({ ...draft, lcl: parseFloat(e.target.value) })} />
-              </div>
-              <div className="settings-field">
-                <Label className="text-xs">UCL (Upper Limit)</Label>
-                <Input type="number" step="0.1" value={draft.ucl} onChange={(e) => setDraft({ ...draft, ucl: parseFloat(e.target.value) })} />
-              </div>
+            <div className="settings-field">
+              <Label className="text-xs">Parameter</Label>
+              <Dropdown value={draft.parameter} onValueChange={(v) => setDraft({ ...draft, parameter: v })} options={PARAMETERS.map((p) => ({ value: p, label: p }))} />
             </div>
+
+            <div className="settings-field">
+              <Label className="text-xs">Limits</Label>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.375rem", marginBottom: "0.5rem" }}>
+                {LIMIT_TYPES.map((t) => {
+                  const active = draft.limits[t] !== undefined;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => {
+                        const next = { ...draft.limits };
+                        if (active) delete next[t];
+                        else next[t] = 0;
+                        setDraft({ ...draft, limits: next });
+                      }}
+                      style={{
+                        padding: "0.25rem 0.625rem",
+                        borderRadius: 999,
+                        border: "1px solid var(--border)",
+                        background: active ? "var(--primary)" : "transparent",
+                        color: active ? "var(--primary-foreground)" : "var(--foreground)",
+                        fontSize: 12,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {t}
+                    </button>
+                  );
+                })}
+              </div>
+              {LIMIT_TYPES.some((t) => draft.limits[t] !== undefined) && (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: "0.5rem" }}>
+                  {LIMIT_TYPES.filter((t) => draft.limits[t] !== undefined).map((t) => (
+                    <div key={t} className="settings-field">
+                      <Label className="text-xs" style={{ opacity: 0.75 }}>{t}</Label>
+                      <Input
+                        type="number"
+                        step="0.1"
+                        value={draft.limits[t]}
+                        onChange={(e) => setDraft({ ...draft, limits: { ...draft.limits, [t]: parseFloat(e.target.value) } })}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
 
             <div className="settings-field">
               <Label className="text-xs">Severity</Label>
